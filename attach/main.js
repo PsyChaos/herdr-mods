@@ -15,7 +15,7 @@
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { agents, spaces, exec, hc, run, theme, props, closeOverlay } from "herdr";
+import { agents, panes, spaces, exec, hc, run, theme, props, closeOverlay } from "herdr";
 
 // How long Herdr gets to move focus to the agent's pane before the first paste,
 // and how long each paste gets before the next one replaces the clipboard.
@@ -60,7 +60,22 @@ export default class Attach extends View {
 
   // Agents: the focused one first, then the most recently active.
   agentList() {
-    return [...agents()].sort((a, b) => (b.focused - a.focused) || (b.seq - a.seq));
+    const listed = agents();
+    return [...listed, ...this.quietAgents(listed)].sort((a, b) => (b.focused - a.focused) || (b.seq - a.seq));
+  }
+
+  // agents() lists only terminals that report a status; an agent that never did, or
+  // stopped, still runs in a pane. Shaped like AgentInfo, ranked after the reporting ones.
+  quietAgents(listed) {
+    const seen = new Set(listed.map((a) => a.pane));
+    const all = spaces();
+    return panes().filter((p) => p.terminal && (p.program?.agent || p.app) && !seen.has(p.pane)).flatMap((p) => {
+      const space = all.find((s) => s.tabs.some((tab) => tab.id === p.tab));
+      const tab = space?.tabs.find((x) => x.id === p.tab);
+      if (!space) return [];
+      return [{ address: p.terminal, pane: p.pane, space: space.id, space_name: space.name, tab: p.tab,
+        tab_name: tab?.name ?? "", title: p.title, status: null, program: p.program, focused: p.focused, seq: -1 }];
+    });
   }
 
   target() {
@@ -282,7 +297,7 @@ export default class Attach extends View {
       .text_size(13)
       .child(this.header(t))
       .child(this.sectionTitle(t, "Agent"))
-      .child(v_flex().id("agents").flex_none().max_h(150).overflow_y_scrollbar().children(this.agentRows(t)))
+      .child(v_flex().id("agents").flex_none().max_h(230).overflow_y_scrollbar().children(this.agentRows(t)))
       .child(this.sectionTitle(t, this.files.length ? `Files (${this.files.length})` : "Files"))
       .child(v_flex().id("files").flex_1().min_h(0).overflow_y_scrollbar().children(this.fileRows(t)))
       .when(Boolean(this.note), (el) => el.child(div().flex_none().px(10).py(4).text_size(10.5)
