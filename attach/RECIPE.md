@@ -7,14 +7,15 @@ unsent. Claude Code and Codex turn a pasted image path into an attached image
 
 ## What you see
 
-A window, 480×460, that you can drag anywhere:
+A window, 480×540, that you can drag anywhere:
 
 - A 32px header: "Add files", "into an agent's input, unsent" in `dim`, "✕".
 - "Agent", a band on `raised` (11px semibold), then a row per running agent,
-  the focused one first, then the most recently active: an `accent` "●" on the
+  the focused one first, then the most recently active. An agent that reports
+  no status (a Claude that stopped reporting) still comes from its pane, last: an `accent` "●" on the
   chosen one (on `raised`), the program's name, "space / tab · title" in
   `dim`, and its machine in `accent` when it's another one. A click chooses
-  it. At most 150px tall, scrolling.
+  it. At most 230px tall (nine rows), scrolling.
 - "Files (N)", the same band, then a row per file: "image", "file", "folder"
   or "gone" (in `blocked`) in a 44px column, its name, its size, "✕". With no
   files, a dashed box: "Drop files here" and "or press Choose… · images
