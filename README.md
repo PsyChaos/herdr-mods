@@ -188,13 +188,15 @@ worktrees, can message each other from the shell:
 ```sh
 herdr-team who                      # the agents in this repository
 herdr-team say t3n "I'm changing auth.ts; leave it to me"
-herdr-team say all "main is broken after my merge, don't pull yet"
+herdr-team say all "auth.ts is free again"    # only into the log, wakes nobody
+herdr-team say all --wake "main is broken after my merge, don't pull yet"
 herdr-team log                      # what was said
 ```
 
-A message is typed into the other agent's input and submitted, so it arrives
+A message to one agent is typed into its input and submitted, so it arrives
 as a new message (`hc send`: it waits while you type there and skips an agent
-waiting on a permission dialog). Every message also goes to the repository's
+waiting on a permission dialog). Each one wakes that agent, which re-reads its
+whole session, so `say all` only writes the log unless you add `--wake`. Every message also goes to the repository's
 log, `.git/herdr-team.md`, which git never commits.
 
 `herdr-team setup` teaches your agents to do this on their own: it adds a short
@@ -204,7 +206,8 @@ rules are missing. With them, an agent runs `herdr-team who` when it starts
 work, tells the others before touching their files, and starts helpers that
 others must reach as Herdr terminals (`hc run --bg … claude "<task>"`) instead
 of hidden built-in subagents. Agents already running read the rules only in
-their next session: `herdr-team introduce` runs `setup` and also tells every
+their next session (rules from an older version stay as they are: delete
+`HERDR-TEAM.md` or the marked block and run `setup` again): `herdr-team introduce` runs `setup` and also tells every
 agent in the repository, by message, who the others are and how to reach them.
 
 `setup` also adds a session-start hook to Claude Code and Codex

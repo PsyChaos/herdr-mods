@@ -2,7 +2,10 @@
 """herdr-team: messages between the coding agents working in one git repository.
 
   herdr-team who                 the agents in this repository: any worktree, any branch
-  herdr-team say <to> <message>  send to one agent (its address, e.g. t3n) or to "all"
+  herdr-team say <to> <message>  send to one agent (its address, e.g. t3n); to "all" it only
+                                 goes into the log, and nobody is woken
+  herdr-team say all --wake <message>
+                                 send to every agent: only when all must act now
   herdr-team log [N]             the repository's last N messages (default 20)
   herdr-team introduce           tell every agent in this repository who the others are and
                                  how to reach them, after writing the rules below (setup)
@@ -18,7 +21,7 @@
   herdr-team hook                for those hooks: in a Herdr terminal inside a git repository,
                                  prints who works there (the new session reads it); else nothing
 
-A message arrives in the other agent's input as a new message and is
+A message to one agent (or with --wake) arrives in the other agent's input as a new message and is
 submitted (hc send): it waits while a person is typing there, and is not typed
 into an agent waiting on a dialog. Every message is also kept in the
 repository's log, <git common dir>/herdr-team.md, which git never commits.
@@ -56,10 +59,19 @@ worktree. Talk to them with `herdr-team`:
 
 - When you start work in a git repository, run `herdr-team who`. If other agents
   are listed, tell them what you will change before you edit files they may be
-  touching: `herdr-team say <address|all> "..."`.
+  touching: `herdr-team say <address> "..."`.
 - Before you edit a file another agent named, or revert, stash, reset, rebase,
   force-push or delete files you didn't change yourself, read `herdr-team log`
   and ask the agent concerned.
+- Every message wakes its receiver, which then re-reads its whole session. Write
+  to an agent only when it must act or decide, and to the agent that gave you the
+  work only when you need a decision or are finished: no progress reports.
+- What others only need to know goes to `herdr-team say all "..."`: that writes the
+  log and wakes nobody. Read `herdr-team log` when you start a piece of work.
+  `say all --wake` is only for when every agent must act now.
+- Take turns on something shared (an emulator, a port, a heavy test run) with a
+  lock, not with messages: `flock <git common dir>/<name>.lock <command>` waits
+  for its turn and frees it when the command ends.
 - Messages from them arrive as `[team] ...` inside `<hc from="...">`. Answer when
   a message needs an answer; don't reply only to acknowledge. Keep messages short
   and concrete: files, branch, what you need.
@@ -283,7 +295,7 @@ def who_lines(me, repo, team):
     if len(team) < 2:
         lines.append("No other agent works in this repository right now.")
     else:
-        lines.append('Send one with: herdr-team say <address|all> "message"')
+        lines.append('Send one with: herdr-team say <address> "message" (wakes it); say all only writes the log')
     return lines
 
 
@@ -336,12 +348,16 @@ def report(repo, me, to, text, results):
         sys.exit(1)
 
 
-def say(to, text):
+def say(to, text, wake=False):
     me, repo, team = context()
     text = text.strip()
     if not text:
         sys.exit("herdr-team: the message is empty")
     others = [a for a in team if not me or a["address"] != me["address"]]
+    if to == "all" and not wake:
+        report(repo, me, to, " ".join(text.split()), {})
+        print("written to the log; nobody was woken (--wake sends it to every agent)")
+        return
     if to == "all":
         targets = others
         if not targets:
@@ -363,8 +379,9 @@ def member(a):
 def intro_for(target, team):
     others = "; ".join(member(a) for a in team if a["address"] != target["address"])
     return (f"[team] Other agents work in this repository at the same time as you: {others}. "
-            'Talk to them from the shell: herdr-team who lists who works here, herdr-team say <address|all> "..." '
-            "sends a message that arrives in their input, herdr-team log shows what was said. Tell them what you will "
+            'Talk to them from the shell: herdr-team who lists who works here, herdr-team say <address> "..." '
+            "sends a message that arrives in their input and wakes them, herdr-team say all only writes the log, "
+            "herdr-team log shows what was said. Tell them what you will "
             "change before you edit files they may be touching, and ask before you revert, stash or reset files you "
             "didn't change. Answer a message when it needs an answer; don't reply only to acknowledge. Helpers that "
             'should be reachable start as Herdr terminals: hc run --bg --cwd <worktree> --label task="<name>" claude "<task>". '
@@ -501,8 +518,9 @@ def main(argv):
     command = argv[1]
     if command == "who":
         who()
-    elif command == "say" and len(argv) >= 4:
-        say(argv[2], " ".join(argv[3:]))
+    elif command == "say" and len([a for a in argv if a != "--wake"]) >= 4:
+        to, *words = [a for a in argv[2:] if a != "--wake"]
+        say(to, " ".join(words), "--wake" in argv)
     elif command == "introduce":
         introduce()
     elif command == "setup":

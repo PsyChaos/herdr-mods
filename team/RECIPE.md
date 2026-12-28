@@ -7,7 +7,7 @@ where and what they said.
 Two parts:
 `herdr-team`, a command for agents (installed in `~/.local/bin` on every
 Herdr machine). An agent runs `herdr-team who` to see the other agents in
-its repository and `herdr-team say <address|all> "…"` to message them: the
+its repository and `herdr-team say <address> "…"` to message one: the
 message is typed into the other agent's input and submitted, so it arrives
 as a new turn. `herdr-team log` shows what was said.
 
@@ -19,8 +19,9 @@ tab ([`deck/tabs/team.md`](../deck/tabs/team.md)).
 - `who`: the agents in the caller's repository, one line each: address,
   program, status, branch, worktree folder, task label, "<- you" for the
   caller. "No other agent works in this repository right now." when alone.
-- `say <to> <message>`: `<to>` is an address from `who` or `all` (everyone but
-  the caller). Each target gets, through `hc send <address> <text>`:
+- `say <to> <message>`: `<to>` is an address from `who` or `all`. `all` only
+  writes the log and wakes nobody; with `--wake` it goes to everyone but the
+  caller. Each target gets, through `hc send <address> <text>`:
   `[team] t9 (claude-code, branch main) to you: <message> Reply with:
   herdr-team say t9 "..." (only if you have something to add).`
   Herdr shows it to the receiver inside `<hc from="t9">`. `hc send` waits while
