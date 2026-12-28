@@ -11,8 +11,8 @@ const member = (a, tree) => `${a.address.split("/").pop()} (${a.program?.name ??
 
 const pathList = (paths) => paths.slice(0, MAX_PATHS).join(", ") + (paths.length > MAX_PATHS ? ` and ${paths.length - MAX_PATHS} more` : "");
 
-const HOW = 'herdr-team who lists who works here, herdr-team say <address|all> "..." sends a message that '
-  + "arrives in their input, herdr-team log shows what was said.";
+const HOW = 'herdr-team who lists who works here, herdr-team say <address> "..." sends a message that '
+  + "arrives in their input and wakes them, herdr-team log shows what was said.";
 
 // To one agent of a worktree whose files another worktree changes too.
 export function overlapText(target, conflict) {
